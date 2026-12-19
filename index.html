@@ -13,7 +13,8 @@
 <style>
 html,body{margin:0;height:100%;background:#05040c;overflow:hidden;font-family:Georgia,serif;color:#f3ead7}
 body{display:flex;align-items:center;justify-content:center}
-canvas{display:block;background:#000}
+html,body{overscroll-behavior:none}
+canvas{display:block;background:#000;touch-action:none}
 #start,#io{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,4,12,.94);z-index:5;text-align:center;padding:24px;box-sizing:border-box}
 #start h1{font-size:44px;letter-spacing:.12em;color:#f6e7b8;margin:0 0 6px}#start p{color:#b8ad94;max-width:560px;line-height:1.5}
 button{font:inherit;font-size:17px;padding:10px 22px;margin:6px;background:#1c182c;color:#f3ead7;border:1.5px solid #c9a24a;cursor:pointer}button:hover,button:focus{background:#2c2540}
@@ -23,25 +24,26 @@ button:focus-visible{outline:2px solid #fff0a0;outline-offset:3px}
 .touch-pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,44px);gap:4px;pointer-events:auto}
 .touch-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:auto}
 .touch-row{display:flex;gap:5px}
-#touchControls button{font:700 13px Arial,sans-serif;min-width:46px;height:40px;padding:4px 8px;margin:0;border:1px solid rgba(232,198,106,.85);border-radius:9px;background:rgba(18,15,31,.78);color:#f8edcf;box-shadow:0 2px 8px #0008;touch-action:none;user-select:none;-webkit-user-select:none}
+#touchControls button{font:700 13px Arial,sans-serif;min-width:46px;height:40px;padding:4px 8px;margin:0;border:1px solid rgba(232,198,106,.85);border-radius:9px;background:rgba(18,15,31,.46);color:#f8edcf;box-shadow:0 2px 8px #0008;touch-action:none;user-select:none;-webkit-user-select:none}
 #touchControls button:active{background:rgba(105,76,35,.9);transform:translateY(1px)}
 #touchControls .touch-dir{width:48px;height:44px;font-size:18px}
-#touchControls .touch-primary{min-width:104px;height:45px;background:rgba(105,76,35,.9);font-size:14px}
+#touchControls .touch-primary{min-width:104px;height:45px;background:rgba(105,76,35,.6);font-size:14px}
+#touchControls.st-title .tc-field,#touchControls.st-title .tc-battle,#touchControls.st-field .tc-battle,#touchControls.st-battle .tc-field{display:none}
 @media (pointer:coarse),(max-width:700px){#touchControls{display:flex}}
 @media (max-width:430px){#touchControls{padding:0 7px}.touch-pad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,38px);gap:3px}#touchControls .touch-dir{width:40px;height:38px}#touchControls button{height:36px;min-width:40px;font-size:11px}#touchControls .touch-primary{min-width:88px;height:42px;font-size:12px}}
 #iot{width:min(720px,90vw);height:220px;background:#0f0d1a;color:#cfe;border:1px solid #c9a24a;font:12px monospace;padding:8px}
 </style></head><body>
 <canvas id="c" width="960" height="540"></canvas>
-<div id="start"><h1>EIGHTFOLD LANTERNS</h1><p>A turn-based tale of eight travellers.<br>Explore eight roads, master ten jobs, and uncover the Hollow Star.<br>Keyboard, gamepad, or touchscreen. Sound on is recommended.</p><button id="go">Begin</button><button id="inst" style="display:none">Install app</button><p style="font-size:13px">Arrows / WASD move &middot; Enter interact &middot; Esc menu &middot; V map &middot; J journal &middot; F5 save<br>Shift run &middot; Q/E boost &middot; H guide &middot; F fullscreen<br>Gamepad and touch controls supported</p></div>
+<div id="start"><h1>EIGHTFOLD LANTERNS</h1><p>A turn-based tale of eight travellers.<br>Explore eight roads, master ten jobs, and uncover the Hollow Star.<br>Keyboard, gamepad, or touchscreen. Sound on is recommended.</p><button id="go">Begin</button><button id="inst" style="display:none">Install app</button><p style="font-size:13px">Arrows / WASD move &middot; Enter interact &middot; Esc menu &middot; V map &middot; J journal &middot; F5 save<br>Shift run &middot; Q/E boost &middot; H guide &middot; F fullscreen<br>Gamepad and touch controls supported &middot; on a phone, tap menus directly or use the on-screen buttons</p></div>
 <div id="io"><p id="iom"></p><textarea id="iot" spellcheck="false"></textarea><div><button id="iok">Copy</button><button id="iol">Load</button><button id="ioc">Close</button></div></div>
-<div id="touchControls" aria-label="Touch controls">
+<div id="touchControls" class="st-title" aria-label="Touch controls">
   <div class="touch-pad" aria-label="Movement">
     <span></span><button class="touch-dir" data-key="up" aria-label="Move up">▲</button><span></span>
     <button class="touch-dir" data-key="left" aria-label="Move left">◀</button><button class="touch-dir" data-key="down" aria-label="Move down">▼</button><button class="touch-dir" data-key="right" aria-label="Move right">▶</button>
   </div>
   <div class="touch-actions">
-    <div class="touch-row"><button data-key="menu">MENU</button><button data-key="run">RUN</button></div>
-    <div class="touch-row"><button data-key="l">BOOST −</button><button data-key="r">BOOST +</button></div>
+    <div class="touch-row tc-field"><button data-key="menu">MENU</button><button data-key="run">RUN</button></div>
+    <div class="touch-row tc-battle"><button data-key="l">BOOST −</button><button data-key="r">BOOST +</button></div>
     <div class="touch-row"><button data-key="b">BACK</button><button class="touch-primary" data-key="a">A · INTERACT</button></div>
   </div>
 </div>
@@ -63,12 +65,19 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // ---------- input
 const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Enter:'a',Space:'a',KeyZ:'a',Escape:'b',KeyX:'b',Backspace:'b',KeyC:'menu',Tab:'menu',KeyM:'menu',KeyQ:'l',KeyE:'r',ShiftLeft:'run',ShiftRight:'run',F5:'save',KeyV:'map',KeyJ:'journal',KeyH:'help'};
 const BTN=['up','down','left','right','a','b','menu','l','r','run','save','map','journal','help'],DIRK={up:1,down:1,left:1,right:1};
-const kd={},kq={},held={},hitm={},rep={},touchHeld={};let padSeen=false,typing=false;
+const kd={},kq={},held={},hitm={},rep={},touchHeld={};let padSeen=false,typing=false,touchSeen=false,tcState='st-title';
 let ioClose=null;addEventListener('keydown',e=>{if(typing){if(e.code==='Escape'&&ioClose)ioClose();return}if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggleFS();if(e.code==='F5')e.preventDefault();const k=KEYMAP[e.code];if(k){if(!e.repeat)kq[k]=1;kd[k]=1;e.preventDefault()}initAudio()});
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)kd[k]=0});
 addEventListener('pointerdown',()=>initAudio());
-(function bindTouchControls(){const root=document.getElementById('touchControls');if(!root)return;root.querySelectorAll('[data-key]').forEach(el=>{const key=el.getAttribute('data-key');const down=e=>{e.preventDefault();initAudio();touchHeld[key]=true;try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();touchHeld[key]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('contextmenu',e=>e.preventDefault())})})();
+(function bindTouchControls(){const root=document.getElementById('touchControls');if(!root)return;root.querySelectorAll('[data-key]').forEach(el=>{const key=el.getAttribute('data-key');const down=e=>{e.preventDefault();initAudio();touchSeen=true;kq[key]=1;touchHeld[key]=true;try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();touchHeld[key]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('contextmenu',e=>e.preventDefault())})})();
 addEventListener('blur',()=>{for(const k in kd)kd[k]=0;for(const k in touchHeld)touchHeld[k]=false});
+function tcPlace(){const tr=document.getElementById('touchControls');if(!tr)return;tr.className=tcState;if(tcState==='st-battle'&&innerWidth>innerHeight){const r=cv.getBoundingClientRect();tr.style.bottom=Math.round(innerHeight-r.bottom+r.height*98/H)+'px'}else tr.style.bottom=''}
+addEventListener('resize',()=>setTimeout(tcPlace,0));
+(function bindCanvasTouch(){let pd=null;const pos=e=>{const r=cv.getBoundingClientRect();return r.width?[(e.clientX-r.left)/r.width*WR-UX,(e.clientY-r.top)/r.height*H]:null};
+  cv.addEventListener('pointerdown',e=>{if(typing)return;e.preventDefault();const p=pos(e);if(!p)return;if(e.pointerType==='touch')touchSeen=true;pd={id:e.pointerId,x:p[0],y:p[1],ly:p[1],moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  cv.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;const p=pos(e);if(!p)return;if(Math.abs(p[0]-pd.x)>14||Math.abs(p[1]-pd.y)>14)pd.moved=true;const w=ui[ui.length-1];if(pd.moved&&w&&w.scroll){while(p[1]-pd.ly>30){pd.ly+=30;w.scroll(-1)}while(pd.ly-p[1]>30){pd.ly-=30;w.scroll(1)}}});
+  const up=e=>{if(!pd||e.pointerId!==pd.id)return;const q=pd;pd=null;if(q.moved||typing||e.type==='pointercancel')return;const w=ui[ui.length-1];if(w&&w.tap){w.tap(q.x,q.y);return}if(w||(scene==='field'&&G&&!B))kq.a=1};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault())})();
 function pollInput(dt){const s=Object.assign({},kd);for(const k in touchHeld)if(touchHeld[k])s[k]=1;for(const k in kq){if(!held[k])s[k]=1;delete kq[k]}let gps=[];try{gps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}
   for(const g of gps){if(!g||!g.buttons)continue;const b=i=>g.buttons[i]&&g.buttons[i].pressed,ax=g.axes||[];
     if(b(12)||ax[1]<-.5)s.up=1;if(b(13)||ax[1]>.5)s.down=1;if(b(14)||ax[0]<-.5)s.left=1;if(b(15)||ax[0]>.5)s.right=1;
@@ -91,6 +100,7 @@ let bot=null;
 function menu(o){return new Promise(res=>{
   if(HEADLESS){return res(bot?bot(o):null)}
   let i=clamp(o.i||0,0,Math.max(0,o.items.length-1)),top=0;const rows=o.rows||10;
+  const geo=()=>{const wd=o.w||380,rh=30,hh=o.title?36:8,n=Math.min(rows,o.items.length),ph=hh+Math.max(1,n)*rh+10;return{wd,rh,hh,n,ph,x:o.x==null?60:o.x,y:o.by!=null?o.by-ph:(o.y==null?70:o.y)}};
   const w={o,update(){const n=o.items.length;if(!n){if(hit('b')||hit('a')){uiPop(w);res(null)}return}
       if(hit('up')){i=(i+n-1)%n;sfx('cur')}if(hit('down')){i=(i+1)%n;sfx('cur')}
       if(hit('left')&&n>rows){i=Math.max(0,i-rows);sfx('cur')}if(hit('right')&&n>rows){i=Math.min(n-1,i+rows);sfx('cur')}
@@ -99,7 +109,9 @@ function menu(o){return new Promise(res=>{
       if(hit('a')){const it=o.items[i];if(it.dis)sfx('err');else{sfx('ok');uiPop(w);it._i=i;res(it)}}
       else if(hit('b')&&o.cancel!==false){sfx('no');uiPop(w);res(null)}
       else if(hit('menu')&&o.menuCancel){sfx('no');uiPop(w);res(null)}},
-    draw(){const wd=o.w||380,rh=30,hh=o.title?36:8,n=Math.min(rows,o.items.length),ph=hh+Math.max(1,n)*rh+10;const x=o.x==null?60:o.x,y=o.by!=null?o.by-ph:(o.y==null?70:o.y);
+    tap(px,py){const q=geo(),n=o.items.length;if(!n){uiPop(w);res(null);return}if(px<q.x||px>q.x+q.wd||py<q.y||py>q.y+q.ph)return;const k=Math.floor((py-q.y-q.hh)/q.rh);if(k<0||k>=q.n)return;const j=top+k;if(j!==i){i=j;sfx('cur');return}const it=o.items[i];if(it.dis)sfx('err');else{sfx('ok');uiPop(w);it._i=i;res(it)}},
+    scroll(d){const n=o.items.length;if(n<=rows)return;top=clamp(top+d,0,n-rows);i=clamp(i,top,top+rows-1)},
+    draw(){const{wd,rh,hh,n,ph,x,y}=geo();
       panel(x,y,wd,ph);if(o.title)txt(o.title,x+16,y+10,{s:17,c:'#e8c66a',b:1});
       if(!o.items.length)txt('(nothing)',x+32,y+hh+5,{s:17,c:'#877f72'});
       for(let k=0;k<n;k++){const it=o.items[top+k],yy=y+hh+k*rh;if(top+k===i){cx.fillStyle='rgba(232,198,106,.16)';cx.fillRect(x+6,yy,wd-12,rh-2);txt('▸',x+12,yy+3,{s:19,c:'#ffd97a'})}
@@ -846,12 +858,13 @@ async function cast(a,sk,t,bp){const en=foes(a),al=allies(a),h=sk.h||1,k=sk.k,pm
   else if(k==='rev'){const tg=sk.tg==='aa'?al.filter(x=>x.hp<=0):[t];sfx('heal');for(const x of tg){if(x&&x.hp<=0){x.hp=Math.round(x.mhp*Math.min(1,sk.pct*(1+bp*.3)));pop(x,'Revived','#8f8')}}await wait(300)}}
 function dropFor(lv,good){const a=lv<15?['tonic','tonic','ether','remedy']:lv<35?['hitonic','ether','feather','hitonic']:['xtonic','hiether','feather','xtonic'];if(good&&rnd()<.12)return pick(['seedhp','seedatk','seedmag','seeddef','seedspd','tome','elixir']);return pick(a)}
 function pickTarget(list,a){return new Promise(res=>{if(HEADLESS)return res(bot?bot({target:list,actor:a}):list[0]);let i=0;const w={update(){if(hit('up')||hit('left')){i=(i+list.length-1)%list.length;sfx('cur')}if(hit('down')||hit('right')){i=(i+1)%list.length;sfx('cur')}B.cursor=list[i];
-      if(hit('a')){sfx('ok');B.cursor=null;uiPop(w);res(list[i])}else if(hit('b')){sfx('no');B.cursor=null;uiPop(w);res(null)}},draw(){}};B.cursor=list[0];push(w)})}
+      if(hit('a')){sfx('ok');B.cursor=null;uiPop(w);res(list[i])}else if(hit('b')){sfx('no');B.cursor=null;uiPop(w);res(null)}},
+      tap(px,py){let b=-1,bd=130*130;list.forEach((t,k)=>{const dx=px-t.sx,dy=py-(t.sy-(t.e?48*t.scale:54)),d=dx*dx+dy*dy;if(d<bd){bd=d;b=k}});if(b<0)return;if(b!==i){i=b;B.cursor=list[i];sfx('cur');return}sfx('ok');B.cursor=null;uiPop(w);res(list[i])},draw(){}};B.cursor=list[0];push(w)})}
 const spCost=(a,sk)=>Math.ceil(sk.sp*(has(a.c,'thrift')?.8:1));
 function skillItems(a,job){const J=JOBS[job];return(a.c.learn[job]||[]).slice().sort((x,y)=>x-y).map(i=>{const sk=J.sk[i],c=spCost(a,sk),ty=sk.k==='atk'?(Array.isArray(sk.w)?sk.w:[sk.w]).map(t=>WN[t]).join('/'):'';
   return{l:sk.n,r:c+' SP',d:sk.d+(ty?'  ['+ty+']':''),dis:a.sp<c||(a.st.silence&&true)||(sk.gold&&G.gold<a.c.lvl*30),sk}})}
 async function playerCmd(a){B.boost=0;const d=CH[a.id],mo={x:410,by:436,w:300,rows:6,dp:[40,54,880,1],lr(v){const n=clamp(B.boost+v,0,Math.min(3,a.bp));if(n!==B.boost){B.boost=n;sfx(v>0?'boost':'cur')}},
-    draw(){txt('BOOST \u00D7'+B.boost+'   [Q/E \u00B7 LB/RB]',W-22,18,{s:13,a:'right',c:B.boost?'#ffb05a':'#9a917e'})}};let mi=0;
+    draw(){txt('BOOST \u00D7'+B.boost+(touchSeen&&!padSeen?'':'   [Q/E \u00B7 LB/RB]'),W-22,18,{s:13,a:'right',c:B.boost?'#ffb05a':'#9a917e'})}};let mi=0;
   for(;;){B.msg='';const wt=usable(a.c).filter(t=>a.c.eq['w'+t]);const items=[{l:'Attack',d:'Strike with a weapon. Each boost adds a hit.',v:'atk'},{l:JOBS[d.job].n+' Skills',v:'sk'}];
     if(a.c.sub)items.push({l:JOBS[a.c.sub].n+' Skills',v:'sub'});items.push({l:'Items',v:'item'},{l:'Defend',d:'Halve damage taken until your next turn.',v:'def'},{l:'Flee',dis:!!B.o.boss,v:'flee'});
     const it=await menu(Object.assign({items,i:mi,cancel:false},mo));if(!it)continue;mi=it._i;const bp=()=>B.boost;
@@ -1159,7 +1172,7 @@ function fieldPrompt(){
 }
 function drawFieldOverlay(){
   const q=questFocus(),qx=W-318,qy=8;panel(qx,qy,306,78,.82);txt('CURRENT THREAD',qx+13,qy+9,{s:10,c:'#b9a16b',b:1});txt(q.head,qx+13,qy+24,{s:14,c:'#ffe8a5',b:1});wrap(q.body,278,12).slice(0,2).forEach((line,i)=>txt(line,qx+13,qy+45+i*14,{s:12,c:'#d7cfbc'}));
-  const hint=fieldPrompt(),hy=49,pw=Math.min(500,W-20);panel(10,hy,pw,44,.78);txt('FIELD',22,hy+14,{s:10,c:'#b9a16b',b:1});wrap(hint,pw-68,12).slice(0,2).forEach((line,i)=>txt(line,64,hy+7+i*14,{s:12,c:'#f0e6d2'}));
+  let hint=fieldPrompt();if(touchSeen&&!padSeen)hint=hint.replace('ENTER · ','A · ').replace(/^WASD.*/,'D-PAD · Move    RUN · Hold to run    MENU · Menu');const hy=49,pw=Math.min(500,W-20);panel(10,hy,pw,44,.78);txt('FIELD',22,hy+14,{s:10,c:'#b9a16b',b:1});wrap(hint,pw-68,12).slice(0,2).forEach((line,i)=>txt(line,64,hy+7+i*14,{s:12,c:'#f0e6d2'}));
 }
 function postFX(dof){if(FILT&&fxLv>=2){const bw=cv.width,bh=cv.height;cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalCompositeOperation='screen';cx.globalAlpha=.13;cx.filter='blur('+(7*SC).toFixed(1)+'px) saturate(1.4)';cx.drawImage(cv,0,0);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
     if(dof)for(const q of[[0,.08,2.2],[.08,.15,1],[.9,.95,1],[.95,1,2.4]]){cx.filter='blur('+(q[2]*SC).toFixed(1)+'px)';cx.drawImage(cv,0,q[0]*bh,bw,(q[1]-q[0])*bh,0,q[0]*bh,bw,(q[1]-q[0])*bh)}cx.filter='none';cx.restore()}
@@ -1228,7 +1241,7 @@ async function worldMap(){const MP=mapNodes||(mapNodes=buildMapNodes()),seen=G.s
   const allDone=G.roster.length===8&&G.roster.every(i=>G.story[i].done>=4),hidden=id=>(id==='spire_0'&&!seen[id]&&!allDone)||(id==='deep_0'&&!seen[id]&&!G.flags.cleared),known=id=>!!seen[id]||(MP.nb[id]||[]).some(q=>seen[q]),opened=id=>{let c=0;for(const k in G.chests)if(k.split(':')[0]===id)c++;return c};
   const stars={};for(const i of G.roster){const s=G.story[i];if(s.done<4)stars[s.active?'d'+(s.done+1)+'_'+i:'t'+(Math.min(s.done,2)+1)+'_'+i]=s.active?2:1}
   let sel=MP.by[G.map]||MP.N[0],tm=0;
-  const res=await new Promise(r=>{if(HEADLESS)return r(null);const w={update(dt){tm+=dt;for(const q of[['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]])if(hit(q[0])){let best=null,bs=1e9;for(const n of MP.N){if(n===sel||hidden(n.id)||!known(n.id))continue;const vx=n.x-sel.x,vy=n.y-sel.y,al=vx*q[1]+vy*q[2];if(al<=3)continue;const sc=al+Math.abs(vx*q[2]-vy*q[1])*2.4;if(sc<bs){bs=sc;best=n}}if(best){sel=best;sfx('cur')}}
+  const res=await new Promise(r=>{if(HEADLESS)return r(null);const w={tap(px,py){let best=null,bs=34*34;for(const n of MP.N){if(hidden(n.id)||!known(n.id))continue;const d=(n.x-px)*(n.x-px)+(n.y-py)*(n.y-py);if(d<bs){bs=d;best=n}}if(!best)return;if(best===sel)kq.a=1;else{sel=best;sfx('cur')}},update(dt){tm+=dt;for(const q of[['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]])if(hit(q[0])){let best=null,bs=1e9;for(const n of MP.N){if(n===sel||hidden(n.id)||!known(n.id))continue;const vx=n.x-sel.x,vy=n.y-sel.y,al=vx*q[1]+vy*q[2];if(al<=3)continue;const sc=al+Math.abs(vx*q[2]-vy*q[1])*2.4;if(sc<bs){bs=sc;best=n}}if(best){sel=best;sfx('cur')}}
       if(hit('b')||hit('menu')){sfx('no');uiPop(w);r(null)}else if(hit('a')){if(mapDef(sel.id).type==='town'&&G.visited[sel.id]){sfx('ok');uiPop(w);r(sel.id)}else sfx('err')}},
     draw(){cx.fillStyle='rgba(6,5,14,.9)';cx.fillRect(-UX,0,960+UX*2,H);panel(8,8,944,524,.96);const C=MP.C;
       let g=cx.createRadialGradient(C[0],C[1],4,C[0],C[1],86);g.addColorStop(0,'#3f86c8');g.addColorStop(1,'#1c3a66');cx.fillStyle=g;cx.beginPath();cx.ellipse(C[0],C[1],80,42,0,0,7);cx.fill();cx.strokeStyle='rgba(160,210,255,.35)';cx.lineWidth=1;cx.stroke();txt('Inner Sea',C[0],C[1]-30,{s:12,a:'center',i:1,c:'#bfe0ff'});
@@ -1249,7 +1262,7 @@ async function worldMap(){const MP=mapNodes||(mapNodes=buildMapNodes()),seen=G.s
       if(sel.k==='t'){if(sel.id[1]==='1'&&!G.roster.includes(sel.reg))l2='A companion is waiting here.';else if(G.visited[sel.id]&&sel.id!==G.map)l2='Press A to travel here.'}else if(sn&&cl!=null)l2=d.shrine&&!d.boss?(cl?'Shrine claimed: '+JOBS[d.shrine].n:'Shrine unclaimed'):(cl?'Guardian defeated.':'A guardian remains.');
       if(stars[sel.id])l2=(stars[sel.id]>1?'Chapter objective. ':'A chapter begins at the tavern. ')+l2;txt(l1,32,70,{s:12,c:sn?'#8f8':'#b8ad94'});txt(l2,32,90,{s:12,c:'#cfe'});
       let nv=0,nt=0,co=0,ct=0;for(const n of MP.N){if(n.reg<0)continue;nt++;if(seen[n.id])nv++;ct+=chestTot[n.id]||0}co=Object.keys(G.chests).length;panel(700,18,242,84,.92);txt('Places visited  '+nv+' / '+nt,714,28,{s:13});txt('Chests opened  '+co+' / '+ct,714,50,{s:13});txt('Relics  '+Object.keys(G.relics).length+' / '+NRELIC,714,72,{s:13,c:'#ffd98a'});
-      const lg=[['#f1d98a','Town'],['#e07a6a','Dungeon'],['#b48aff','Side cave'],['#9ad0ff','Shrine'],['#7fd88a','Cleared']];lg.forEach((q,i)=>{cx.fillStyle=q[0];cx.fillRect(22,430+i*17,9,9);txt(q[1],38,427+i*17,{s:11,c:'#b8ad94'})});txt('!  companion     ★  chapter',22,515,{s:11,c:'#b8ad94'});txt('Arrows: select    A: travel to a visited town    B: close',938,515,{s:11,a:'right',c:'#b8ad94'})}};push(w)});
+      const lg=[['#f1d98a','Town'],['#e07a6a','Dungeon'],['#b48aff','Side cave'],['#9ad0ff','Shrine'],['#7fd88a','Cleared']];lg.forEach((q,i)=>{cx.fillStyle=q[0];cx.fillRect(22,430+i*17,9,9);txt(q[1],38,427+i*17,{s:11,c:'#b8ad94'})});txt('!  companion     ★  chapter',22,515,{s:11,c:'#b8ad94'});txt(touchSeen&&!padSeen?'Tap a place to select    Tap it again to travel    BACK: close':'Arrows: select    A: travel to a visited town    B: close',938,515,{s:11,a:'right',c:'#b8ad94'})}};push(w)});
   if(res){if(res!==G.map)await travel(res);return'close'}}
 // ---------- interactions
 async function ask(q,yes,no){const r=await menu({title:q,items:[{l:yes||'Yes'},{l:no||'No'}],x:300,y:200,w:360});return!!r&&r._i===0}
@@ -1430,9 +1443,10 @@ function drawTitle(t){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,
   for(let i=0;i<8;i++){const x=UX+130+i*100,y=410-Math.sin(x*.013)*30+Math.sin(t*2+i)*3,c=['#ff8a5a','#b89aff','#7fe0a8','#ffd24a','#8fd0ff','#9be86a','#d0a8ff','#fff3c0'][i];const r=cx.createRadialGradient(x,y,0,x,y,46);r.addColorStop(0,c);r.addColorStop(.15,c+'aa');r.addColorStop(1,'rgba(0,0,0,0)');cx.globalAlpha=.6+.2*Math.sin(t*3+i*1.7);cx.fillStyle=r;cx.fillRect(x-46,y-46,92,92);cx.globalAlpha=1;cx.fillStyle='#fff';cx.fillRect(x-1.5,y-3,3,6)}
   if(ui.length&&ui[ui.length-1].o&&ui[ui.length-1].o.title){cx.fillStyle='rgba(5,4,12,.6)';cx.fillRect(0,0,W,H);return}
   txt('EIGHTFOLD',W/2,96,{s:78,a:'center',c:'#f6e7b8',b:1});txt('L A N T E R N S',W/2,184,{s:34,a:'center',c:'#e8c66a',i:1});txt('eight travellers  ·  eight roads  ·  one star that will not go out',W/2,240,{s:16,a:'center',c:'#b8ad94',i:1});
-  txt(padSeen?'A: confirm   B: cancel   Y / Start: menu':'Enter: confirm   Esc: cancel   C: menu   F: fullscreen   (gamepad supported)',W/2,H-30,{s:13,a:'center',c:'#8a8272'})}
+  txt(padSeen?'A: confirm   B: cancel   Y / Start: menu':touchSeen?'Tap an option to choose it, tap it again to confirm   ·   or use the D-pad and A':'Enter: confirm   Esc: cancel   C: menu   F: fullscreen   (gamepad supported)',W/2,H-30,{s:13,a:'center',c:'#8a8272'})}
 let lastT=0,lastPeriodicSave=0;
 function frame(t){const dt=Math.min(.05,(t-lastT)/1000)||0;lastT=t;pollInput(dt);tickTimers(dt);if(G&&scene==='field')G.time+=dt;if(G&&scene==='field'&&!B&&!busy&&t-lastPeriodicSave>90000){saveGame('auto');lastPeriodicSave=t;}
+  {const stc=scene==='title'||!G?'st-title':B?'st-battle':'st-field';if(stc!==tcState){tcState=stc;tcPlace()}}
   if(ui.length)ui[ui.length-1].update(dt);else if(scene==='field'&&!B&&G)fieldUpdate(dt);
   _uiN=0;W=WR;cx.setTransform(SC,0,0,SC,0,0);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
   try{if(scene==='title'||!G)drawTitle(t/1000);else if(B)drawBattle(dt);else drawField(dt);uiBegin();for(const w of ui)w.draw();uiEnd()}catch(e){console.error(e);_uiN=0;W=WR}

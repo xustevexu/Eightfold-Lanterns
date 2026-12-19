@@ -28,6 +28,12 @@ button:focus-visible{outline:2px solid #fff0a0;outline-offset:3px}
 #touchControls button:active{background:rgba(105,76,35,.9);transform:translateY(1px)}
 #touchControls .touch-dir{width:48px;height:44px;font-size:18px}
 #touchControls .touch-primary{min-width:104px;height:45px;background:rgba(105,76,35,.6);font-size:14px}
+#touchControls.col{left:auto;bottom:10px;padding:0;flex-direction:column;justify-content:flex-end;align-items:stretch}
+#touchControls.col .touch-pad,#touchControls.col .tc-field{display:none}
+#touchControls.col .touch-actions{align-items:stretch;gap:8px}
+#touchControls.col .touch-row{flex-direction:column;gap:8px}
+#touchControls.col button{min-width:0;width:100%;height:44px;font-size:11px;padding:2px}
+#touchControls.col .touch-primary{min-width:0;height:56px;font-size:13px}
 #touchControls.st-title .tc-field,#touchControls.st-title .tc-battle,#touchControls.st-field .tc-battle,#touchControls.st-battle .tc-field{display:none}
 @media (pointer:coarse),(max-width:700px){#touchControls{display:flex}}
 @media (max-width:430px){#touchControls{padding:0 7px}.touch-pad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,38px);gap:3px}#touchControls .touch-dir{width:40px;height:38px}#touchControls button{height:36px;min-width:40px;font-size:11px}#touchControls .touch-primary{min-width:88px;height:42px;font-size:12px}}
@@ -54,8 +60,8 @@ let W=960,WR=960,UX=0;const H=540,VW=480,VH=270,TS=16;
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 function mkc(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 const wb=mkc(VW,VH),wx=wb.getContext('2d');
-let SC=1;
-function resize(){const dpr=window.devicePixelRatio||1,asp=innerWidth/Math.max(1,innerHeight);WR=W=Math.round(clamp(H*asp,960,1296)/2)*2;UX=(W-960)/2;const k=Math.min(innerWidth/W,innerHeight/H);cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px';SC=k*dpr;cv.width=Math.round(W*SC);cv.height=Math.round(H*SC);if(typeof cam!=='undefined')cam.init=false}
+let SC=1;const TCG=84,touchUI=()=>{try{return matchMedia('(pointer:coarse),(max-width:700px)').matches}catch(e){return false}};
+function resize(){const dpr=window.devicePixelRatio||1,asp=innerWidth/Math.max(1,innerHeight);WR=W=Math.round(clamp(H*asp,960,1296)/2)*2;UX=(W-960)/2;let k=Math.min(innerWidth/W,innerHeight/H);if(touchUI()&&innerWidth>innerHeight&&(innerWidth-960*k)/2<TCG){k=Math.min(k,(innerWidth-2*TCG)/960);WR=W=Math.round(clamp(Math.floor(innerWidth/k),960,1296)/2)*2;if(W*k>innerWidth)WR=W=Math.max(960,W-2);UX=(W-960)/2}cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px';SC=k*dpr;cv.width=Math.round(W*SC);cv.height=Math.round(H*SC);if(typeof cam!=='undefined')cam.init=false}
 let _uiN=0;function uiBegin(){if(_uiN++)return;cx.save();cx.translate(UX,0);W=960}function uiEnd(){if(--_uiN>0)return;_uiN=0;W=WR;cx.restore()}
 function toggleFS(){try{if(document.fullscreenElement)document.exitFullscreen();else{const p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>toast('Fullscreen is blocked here. Try F11, or open the standalone file.'))}}catch(err){toast('Fullscreen is not available here. Try F11.')}}
 function RNG(seed){let s=(seed>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
@@ -65,13 +71,15 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // ---------- input
 const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Enter:'a',Space:'a',KeyZ:'a',Escape:'b',KeyX:'b',Backspace:'b',KeyC:'menu',Tab:'menu',KeyM:'menu',KeyQ:'l',KeyE:'r',ShiftLeft:'run',ShiftRight:'run',F5:'save',KeyV:'map',KeyJ:'journal',KeyH:'help'};
 const BTN=['up','down','left','right','a','b','menu','l','r','run','save','map','journal','help'],DIRK={up:1,down:1,left:1,right:1};
-const kd={},kq={},held={},hitm={},rep={},touchHeld={};let padSeen=false,typing=false,touchSeen=false,tcState='st-title';
+const kd={},kq={},held={},hitm={},rep={},touchHeld={};let padSeen=false,typing=false,touchSeen=false,tcState='st-title',tcUi=false;
 let ioClose=null;addEventListener('keydown',e=>{if(typing){if(e.code==='Escape'&&ioClose)ioClose();return}if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggleFS();if(e.code==='F5')e.preventDefault();const k=KEYMAP[e.code];if(k){if(!e.repeat)kq[k]=1;kd[k]=1;e.preventDefault()}initAudio()});
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)kd[k]=0});
 addEventListener('pointerdown',()=>initAudio());
 (function bindTouchControls(){const root=document.getElementById('touchControls');if(!root)return;root.querySelectorAll('[data-key]').forEach(el=>{const key=el.getAttribute('data-key');const down=e=>{e.preventDefault();initAudio();touchSeen=true;kq[key]=1;touchHeld[key]=true;try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();touchHeld[key]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('contextmenu',e=>e.preventDefault())})})();
 addEventListener('blur',()=>{for(const k in kd)kd[k]=0;for(const k in touchHeld)touchHeld[k]=false});
-function tcPlace(){const tr=document.getElementById('touchControls');if(!tr)return;tr.className=tcState;if(tcState==='st-battle'&&innerWidth>innerHeight){const r=cv.getBoundingClientRect();tr.style.bottom=Math.round(innerHeight-r.bottom+r.height*98/H)+'px'}else tr.style.bottom=''}
+function tcPlace(){const tr=document.getElementById('touchControls');if(!tr)return;const col=innerWidth>innerHeight&&(tcState!=='st-field'||tcUi),was=tr.classList.contains('col');tr.className=tcState+(col?' col':'');
+  if(col!==was)for(const k in touchHeld)touchHeld[k]=false;const ab=tr.querySelector('[data-key="a"]');if(ab)ab.textContent=col?'SELECT':'A · INTERACT';
+  if(col){const r=cv.getBoundingClientRect(),g=Math.max(0,innerWidth-(r.left+(UX+960)/WR*r.width)),wd=Math.max(56,Math.min(96,g-8));tr.style.width=wd+'px';tr.style.right=Math.max(2,(g-wd)/2)+'px'}else{tr.style.width='';tr.style.right=''}}
 addEventListener('resize',()=>setTimeout(tcPlace,0));
 (function bindCanvasTouch(){let pd=null;const pos=e=>{const r=cv.getBoundingClientRect();return r.width?[(e.clientX-r.left)/r.width*WR-UX,(e.clientY-r.top)/r.height*H]:null};
   cv.addEventListener('pointerdown',e=>{if(typing)return;e.preventDefault();const p=pos(e);if(!p)return;if(e.pointerType==='touch')touchSeen=true;pd={id:e.pointerId,x:p[0],y:p[1],ly:p[1],moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
@@ -1446,7 +1454,7 @@ function drawTitle(t){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,
   txt(padSeen?'A: confirm   B: cancel   Y / Start: menu':touchSeen?'Tap an option to choose it, tap it again to confirm   ·   or use the D-pad and A':'Enter: confirm   Esc: cancel   C: menu   F: fullscreen   (gamepad supported)',W/2,H-30,{s:13,a:'center',c:'#8a8272'})}
 let lastT=0,lastPeriodicSave=0;
 function frame(t){const dt=Math.min(.05,(t-lastT)/1000)||0;lastT=t;pollInput(dt);tickTimers(dt);if(G&&scene==='field')G.time+=dt;if(G&&scene==='field'&&!B&&!busy&&t-lastPeriodicSave>90000){saveGame('auto');lastPeriodicSave=t;}
-  {const stc=scene==='title'||!G?'st-title':B?'st-battle':'st-field';if(stc!==tcState){tcState=stc;tcPlace()}}
+  {const stc=scene==='title'||!G?'st-title':B?'st-battle':'st-field';if(stc!==tcState||!!ui.length!==tcUi){tcState=stc;tcUi=!!ui.length;tcPlace()}}
   if(ui.length)ui[ui.length-1].update(dt);else if(scene==='field'&&!B&&G)fieldUpdate(dt);
   _uiN=0;W=WR;cx.setTransform(SC,0,0,SC,0,0);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
   try{if(scene==='title'||!G)drawTitle(t/1000);else if(B)drawBattle(dt);else drawField(dt);uiBegin();for(const w of ui)w.draw();uiEnd()}catch(e){console.error(e);_uiN=0;W=WR}

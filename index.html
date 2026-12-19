@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Eightfold Lanterns</title>
+<meta name="description" content="A turn-based tale of eight travellers. Keyboard, gamepad, or touchscreen.">
+<meta name="theme-color" content="#05040c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lanterns">
 <style>
 html,body{margin:0;height:100%;background:#05040c;overflow:hidden;font-family:Georgia,serif;color:#f3ead7}
 body{display:flex;align-items:center;justify-content:center}
@@ -23,7 +32,7 @@ button:focus-visible{outline:2px solid #fff0a0;outline-offset:3px}
 #iot{width:min(720px,90vw);height:220px;background:#0f0d1a;color:#cfe;border:1px solid #c9a24a;font:12px monospace;padding:8px}
 </style></head><body>
 <canvas id="c" width="960" height="540"></canvas>
-<div id="start"><h1>EIGHTFOLD LANTERNS</h1><p>A turn-based tale of eight travellers.<br>Explore eight roads, master ten jobs, and uncover the Hollow Star.<br>Keyboard, gamepad, or touchscreen. Sound on is recommended.</p><button id="go">Begin</button><p style="font-size:13px">Arrows / WASD move &middot; Enter interact &middot; Esc menu &middot; V map &middot; J journal &middot; F5 save<br>Shift run &middot; Q/E boost &middot; H guide &middot; F fullscreen<br>Gamepad and touch controls supported</p></div>
+<div id="start"><h1>EIGHTFOLD LANTERNS</h1><p>A turn-based tale of eight travellers.<br>Explore eight roads, master ten jobs, and uncover the Hollow Star.<br>Keyboard, gamepad, or touchscreen. Sound on is recommended.</p><button id="go">Begin</button><button id="inst" style="display:none">Install app</button><p style="font-size:13px">Arrows / WASD move &middot; Enter interact &middot; Esc menu &middot; V map &middot; J journal &middot; F5 save<br>Shift run &middot; Q/E boost &middot; H guide &middot; F fullscreen<br>Gamepad and touch controls supported</p></div>
 <div id="io"><p id="iom"></p><textarea id="iot" spellcheck="false"></textarea><div><button id="iok">Copy</button><button id="iol">Load</button><button id="ioc">Close</button></div></div>
 <div id="touchControls" aria-label="Touch controls">
   <div class="touch-pad" aria-label="Movement">
@@ -1438,4 +1447,9 @@ if(!HEADLESS)boot();
 (function(){var s=document.getElementById('start'),done=false;function go(){if(done)return;done=true;s.style.display='none';try{initAudio()}catch(e){}window.focus()}
 document.getElementById('go').addEventListener('click',go);addEventListener('keydown',function(e){if(e.code==='Enter'||e.code==='Space')go()});
 setInterval(function(){if(done)return;try{var g=navigator.getGamepads?navigator.getGamepads():[];for(var i=0;i<g.length;i++)if(g[i]&&g[i].buttons[0]&&g[i].buttons[0].pressed)go()}catch(e){}},100)})();
-</script></body></html>
+</script><script>
+(function(){if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+var ev=null,b=document.getElementById('inst');addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;b.style.display=''});
+b.addEventListener('click',function(){if(!ev)return;ev.prompt();ev=null;b.style.display='none'});addEventListener('appinstalled',function(){b.style.display='none'})})();
+</script>
+</body></html>

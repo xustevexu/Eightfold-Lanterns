@@ -302,7 +302,7 @@ const JOBS={
   ps:[['Erudition','mag15','Magic +15%'],['Insight','insight','Reveal one weakness per foe at battle start'],['Thrift','thrift','SP costs -20%'],['Overflow','elem','Elemental damage +20%']]},
  merchant:{n:'Merchant',w:[1,4],sk:[
   K('Gale',8,'atk',9,1.5,'ea','Wind damage to all foes.'),
-  K('Breather',0,'heal',0,0,'self','Catch your breath: restore 25% HP and 15% SP.',{pct:.25,sp:.15}),
+  K('Breather',0,'heal',0,0,'self','Catch your breath: restore 25% HP and 15% SP.',{pct:.25,rsp:.15}),
   K('Lend a Hand',4,'buff',0,0,'a1','Give one ally 1 BP (more when boosted).',{bp:1}),
   K('Hired Blades',10,'atk',0,2.2,'ea','Pay sellswords to strike all foes (costs gold).',{gold:1}),
   K('Arrow Volley',12,'atk',4,.85,'er','Four arrows at random foes.',{h:4}),
@@ -377,7 +377,7 @@ const JOBS={
   K('Foresight',10,'buff',0,0,'aa','All allies: speed up.',{buff:{spd:1}}),
   K("Fate's Thread",20,'buff',0,0,'a1','Give one ally 3 BP.',{bp:3}),
   K('Prophecy',16,'buff',0,0,'aa','All allies: attack up.',{buff:{atk:1}}),
-  K('Astral Mend',22,'heal',0,2.6,'aa','Heal all allies and restore 10% SP.',{sp:.1}),
+  K('Astral Mend',22,'heal',0,2.6,'aa','Heal all allies and restore 10% SP.',{rsp:.1}),
   K('Constellation',38,'atk',[10,11,9],1.9,'ea','Light, dark and wind, three times.',{h:3})],
   ps:[['Clear Sight','insight','Reveal one weakness per foe at battle start'],['Destiny','open','Start battle with +1 BP'],['Serenity','sp20','Max SP +20%'],['Grace','evade','Evasion +15%']]},
  champion:{n:'Champion',w:[0,1,2,3,4,5],secret:1,sk:[
@@ -394,7 +394,7 @@ const JOBS={
   K('Inferno',22,'atk',6,3,'ea','Great fire upon all foes.'),
   K('Glacier',22,'atk',7,3,'ea','Great ice upon all foes.'),
   K('Thunderhead',22,'atk',8,3,'ea','Great lightning upon all foes.'),
-  K('Mana Font',0,'heal',0,0,'self','Restore 30% of your SP.',{sp:.3}),
+  K('Mana Font',0,'heal',0,0,'self','Restore 30% of your SP.',{rsp:.3}),
   K('Dispel',10,'debuff',0,0,'e1','Lower one foe\'s attack and defense, reveal all.',{buff:{atk:-1,def:-1},reveal:9}),
   K('Barrier',14,'buff',0,0,'aa','All allies: defense up.',{buff:{def:1}}),
   K('Trinity',30,'atk',[6,7,8],1.5,'ea','Fire, ice and lightning in turn.',{h:3}),
@@ -860,7 +860,7 @@ async function cast(a,sk,t,bp){const en=foes(a),al=allies(a),h=sk.h||1,k=sk.k,pm
     if(sk.heal)for(const x of alive(al)){const v=Math.round(x.mhp*sk.heal);x.hp=Math.min(x.mhp,x.hp+v);pop(x,'+'+v,'#8f8')}}
   else if(k==='heal'){const tg=sk.tg==='aa'?alive(al):sk.tg==='self'?[a]:[t&&t.hp>0?t:a];sfx('heal');
     for(const x of tg){let v=sk.pct?x.mhp*sk.pct:(a.S.mag*sk.pw*.9+a.c.lvl*4)*(1+bp*.6);if(!a.e&&has(a.c,'heal'))v*=1.3;if(!a.e&&a.id===7)v*=1.1;v=Math.round(v);if(v>0){x.hp=Math.min(x.mhp,x.hp+v);pop(x,'+'+v,'#8f8')}
-      if(sk.sp&&!x.e){const s=Math.round(x.msp*sk.sp);x.sp=Math.min(x.msp,x.sp+s);pop(x,'+'+s+' SP','#8cf')}if(sk.cure)x.st={}}await wait(300)}
+      if(sk.rsp&&!x.e){const s=Math.round(x.msp*sk.rsp);x.sp=Math.min(x.msp,x.sp+s);pop(x,'+'+s+' SP','#8cf')}if(sk.cure)x.st={}}await wait(300)}
   else if(k==='buff'){const tg=sk.tg==='aa'?alive(al):sk.tg==='self'?[a]:[t&&t.hp>0?t:a],dur=3+bp*2+(!a.e&&has(a.c,'encore')?2:0);sfx('buff');
     for(const x of tg){if(sk.buff)for(const s in sk.buff)setBuff(x,s,sk.buff[s],dur);if(sk.bp&&!x.e){x.bp=Math.min(5,x.bp+sk.bp+(sk.tg==='a1'?bp:0));pop(x,'+BP','#ffb05a')}if(sk.regen)x.regen=sk.regen+bp;if(sk.cure)x.st={};pop(x,'▲','#8cf')}await wait(300)}
   else if(k==='debuff'){const tg=sk.tg==='ea'?en:[t&&t.hp>0?t:pick(en)];sfx('debuff');

@@ -21,7 +21,11 @@ canvas{display:block;background:#000;touch-action:none}
 button{font:inherit;font-size:17px;padding:10px 22px;margin:6px;background:#1c182c;color:#f3ead7;border:1.5px solid #c9a24a;cursor:pointer}button:hover,button:focus{background:#2c2540}
 button:focus-visible{outline:2px solid #fff0a0;outline-offset:3px}
 #io{display:none}
-#touchControls{display:none;position:fixed;inset:auto 0 8px;z-index:4;align-items:flex-end;justify-content:space-between;padding:0 14px;pointer-events:none;box-sizing:border-box;font-family:Arial,sans-serif}
+#touchLayer{position:fixed;inset:0;z-index:3;touch-action:none}
+#joyBase,#joyKnob{display:none;position:fixed;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#joyBase{width:112px;height:112px;border:2px solid rgba(232,198,106,.7);background:rgba(18,15,31,.28)}
+#joyKnob{width:48px;height:48px;background:rgba(232,198,106,.55);border:1px solid rgba(255,240,190,.9)}
+#touchControls{display:none;position:fixed;inset:auto 0 8px;z-index:4;align-items:flex-end;justify-content:flex-end;padding:0 14px;pointer-events:none;box-sizing:border-box;font-family:Arial,sans-serif}
 .touch-pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,44px);gap:4px;pointer-events:auto}
 .touch-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:auto}
 .touch-row{display:flex;gap:5px}
@@ -43,13 +47,10 @@ button:focus-visible{outline:2px solid #fff0a0;outline-offset:3px}
 <canvas id="c" width="960" height="540"></canvas>
 <div id="start"><h1>EIGHTFOLD LANTERNS</h1><p>A turn-based tale of eight travellers.<br>Explore eight roads, master ten jobs, and uncover the Hollow Star.<br>Keyboard, gamepad, or touchscreen. Sound on is recommended.</p><button id="go">Begin</button><button id="inst" style="display:none">Install app</button><p style="font-size:13px">Arrows / WASD move &middot; Enter interact &middot; Esc menu &middot; V map &middot; J journal &middot; F5 save<br>Shift run &middot; Q/E boost &middot; H guide &middot; F fullscreen<br>Gamepad and touch controls supported &middot; on a phone, tap menus directly or use the on-screen buttons</p></div>
 <div id="io"><p id="iom"></p><textarea id="iot" spellcheck="false"></textarea><div><button id="iok">Copy</button><button id="iol">Load</button><button id="ioc">Close</button></div></div>
+<div id="touchLayer"><div id="joyBase"></div><div id="joyKnob"></div></div>
 <div id="touchControls" class="st-title" aria-label="Touch controls">
-  <div class="touch-pad" aria-label="Movement">
-    <span></span><button class="touch-dir" data-key="up" aria-label="Move up">▲</button><span></span>
-    <button class="touch-dir" data-key="left" aria-label="Move left">◀</button><button class="touch-dir" data-key="down" aria-label="Move down">▼</button><button class="touch-dir" data-key="right" aria-label="Move right">▶</button>
-  </div>
   <div class="touch-actions">
-    <div class="touch-row tc-field"><button data-key="menu">MENU</button><button data-key="run">RUN</button></div>
+    <div class="touch-row tc-field"><button data-key="menu">MENU</button></div>
     <div class="touch-row tc-battle"><button data-key="l">BOOST −</button><button data-key="r">BOOST +</button></div>
     <div class="touch-row"><button data-key="b">BACK</button><button class="touch-primary" data-key="a">A · INTERACT</button></div>
   </div>
@@ -61,8 +62,8 @@ let W=960,WR=960,UX=0;const H=540,VW=480,VH=270,TS=16;
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 function mkc(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 const wb=mkc(VW,VH),wx=wb.getContext('2d');
-let SC=1;const TCG=84,touchUI=()=>{try{return matchMedia('(pointer:coarse),(max-width:700px)').matches}catch(e){return false}};
-function resize(){const dpr=window.devicePixelRatio||1,asp=innerWidth/Math.max(1,innerHeight);WR=W=Math.round(clamp(H*asp,960,1296)/2)*2;UX=(W-960)/2;let k=Math.min(innerWidth/W,innerHeight/H);if(touchUI()&&innerWidth>innerHeight&&(innerWidth-960*k)/2<TCG){k=Math.min(k,(innerWidth-2*TCG)/960);WR=W=Math.round(clamp(Math.floor(innerWidth/k),960,1296)/2)*2;if(W*k>innerWidth)WR=W=Math.max(960,W-2);UX=(W-960)/2}cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px';SC=k*dpr;cv.width=Math.round(W*SC);cv.height=Math.round(H*SC);if(typeof cam!=='undefined')cam.init=false}
+let SC=1,BIG=false;const TCG=84,touchUI=()=>{try{return matchMedia('(pointer:coarse),(max-width:700px)').matches}catch(e){return false}};
+function resize(){BIG=touchUI();const dpr=window.devicePixelRatio||1,asp=innerWidth/Math.max(1,innerHeight);WR=W=Math.round(clamp(H*asp,960,1296)/2)*2;UX=(W-960)/2;let k=Math.min(innerWidth/W,innerHeight/H);if(touchUI()&&innerWidth>innerHeight&&(innerWidth-960*k)/2<TCG){k=Math.min(k,(innerWidth-2*TCG)/960);WR=W=Math.round(clamp(Math.floor(innerWidth/k),960,1296)/2)*2;if(W*k>innerWidth)WR=W=Math.max(960,W-2);UX=(W-960)/2}cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px';SC=k*dpr;cv.width=Math.round(W*SC);cv.height=Math.round(H*SC);if(typeof cam!=='undefined')cam.init=false}
 let _uiN=0;function uiBegin(){if(_uiN++)return;cx.save();cx.translate(UX,0);W=960}function uiEnd(){if(--_uiN>0)return;_uiN=0;W=WR;cx.restore()}
 function toggleFS(){try{if(document.fullscreenElement)document.exitFullscreen();else{const p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>toast('Fullscreen is blocked here. Try F11, or open the standalone file.'))}}catch(err){toast('Fullscreen is not available here. Try F11.')}}
 function RNG(seed){let s=(seed>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
@@ -83,11 +84,24 @@ function tcPlace(){const tr=document.getElementById('touchControls');if(!tr)retu
   if(col){const r=cv.getBoundingClientRect(),g=Math.max(0,innerWidth-(r.left+(UX+960)/WR*r.width)),wd=Math.max(56,Math.min(96,g-8));tr.style.width=wd+'px';tr.style.right=Math.max(2,(g-wd)/2)+'px'}else{tr.style.width='';tr.style.right=''}}
 addEventListener('resize',()=>setTimeout(tcPlace,0));
 document.addEventListener('contextmenu',e=>{if(!typing)e.preventDefault()});document.addEventListener('selectstart',e=>{if(!typing)e.preventDefault()});
-(function bindCanvasTouch(){let pd=null;const pos=e=>{const r=cv.getBoundingClientRect();return r.width?[(e.clientX-r.left)/r.width*WR-UX,(e.clientY-r.top)/r.height*H]:null};
-  cv.addEventListener('pointerdown',e=>{if(typing)return;e.preventDefault();const p=pos(e);if(!p)return;if(e.pointerType==='touch')touchSeen=true;pd={id:e.pointerId,x:p[0],y:p[1],ly:p[1],moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-  cv.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;const p=pos(e);if(!p)return;if(Math.abs(p[0]-pd.x)>14||Math.abs(p[1]-pd.y)>14)pd.moved=true;const w=ui[ui.length-1];if(pd.moved&&w&&w.scroll){while(p[1]-pd.ly>30){pd.ly+=30;w.scroll(-1)}while(pd.ly-p[1]>30){pd.ly-=30;w.scroll(1)}}});
-  const up=e=>{if(!pd||e.pointerId!==pd.id)return;const q=pd;pd=null;if(q.moved||typing||e.type==='pointercancel')return;const w=ui[ui.length-1];if(w&&w.tap){w.tap(q.x,q.y);return}if(w||(scene==='field'&&G&&!B))kq.a=1};
-  cv.addEventListener('touchstart',e=>{if(!typing)e.preventDefault()},{passive:false});cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault())})();
+let joyCancel=null;
+(function bindTouchLayer(){const L=document.getElementById('touchLayer'),jb=document.getElementById('joyBase'),jk=document.getElementById('joyKnob');if(!L)return;let pd=null,joy=null;const JR=52;
+  const pos=e=>{const r=cv.getBoundingClientRect();return r.width?[(e.clientX-r.left)/r.width*WR-UX,(e.clientY-r.top)/r.height*H]:null};
+  const fieldFree=()=>scene==='field'&&G&&!B&&!ui.length;
+  const setDir=d=>{for(const k of['up','down','left','right'])touchHeld[k]=k===d};
+  const joyDraw=()=>{jb.style.display=jk.style.display='block';jb.style.left=joy.cx+'px';jb.style.top=joy.cy+'px';jk.style.left=joy.kx+'px';jk.style.top=joy.ky+'px'};
+  const joyEnd=()=>{if(!joy)return;joy=null;setDir(null);touchHeld.run=false;jb.style.display=jk.style.display='none'};joyCancel=()=>{if(joy)joyEnd()};
+  L.addEventListener('touchstart',e=>{if(!typing)e.preventDefault()},{passive:false});
+  L.addEventListener('pointerdown',e=>{if(typing||pd)return;e.preventDefault();initAudio();const p=pos(e);if(!p)return;if(e.pointerType==='touch')touchSeen=true;pd={id:e.pointerId,x:p[0],y:p[1],ly:p[1],moved:false};
+    if(e.pointerType!=='mouse'&&fieldFree()){joy={cx:e.clientX,cy:e.clientY,kx:e.clientX,ky:e.clientY,dir:null};joyDraw()}try{L.setPointerCapture(e.pointerId)}catch(_){}});
+  L.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;
+    if(joy){let dx=e.clientX-joy.cx,dy=e.clientY-joy.cy,d=Math.hypot(dx,dy);const far=JR*1.7;if(d>far){const k=(d-far)/d;joy.cx+=dx*k;joy.cy+=dy*k;dx=e.clientX-joy.cx;dy=e.clientY-joy.cy;d=far}
+      const kk=d>JR?JR/d:1;joy.kx=joy.cx+dx*kk;joy.ky=joy.cy+dy*kk;let dir=null;
+      if(d>16){pd.moved=true;const ax=Math.abs(dx),ay=Math.abs(dy),h=joy.dir==='left'||joy.dir==='right',hz=joy.dir==null?ax>ay:h?ax*1.3>ay:ax>ay*1.3;dir=hz?(dx<0?'left':'right'):(dy<0?'up':'down')}
+      joy.dir=dir;setDir(dir);touchHeld.run=d>JR*1.25;joyDraw();return}
+    const p=pos(e);if(!p)return;if(Math.abs(p[0]-pd.x)>14||Math.abs(p[1]-pd.y)>14)pd.moved=true;const w=ui[ui.length-1];if(pd.moved&&w&&w.scroll){while(p[1]-pd.ly>30){pd.ly+=30;w.scroll(-1)}while(pd.ly-p[1]>30){pd.ly-=30;w.scroll(1)}}});
+  const up=e=>{if(!pd||e.pointerId!==pd.id)return;const q=pd,hadJoy=!!joy;pd=null;joyEnd();if(q.moved||typing||e.type==='pointercancel')return;if(hadJoy){if(fieldFree())kq.a=1;return}const w=ui[ui.length-1];if(w&&w.tap){w.tap(q.x,q.y);return}if(w||(scene==='field'&&G&&!B))kq.a=1};
+  L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up);L.addEventListener('lostpointercapture',e=>{if(pd&&e.pointerId===pd.id){pd=null;joyEnd()}})})();
 function pollInput(dt){const s=Object.assign({},kd);for(const k in touchHeld)if(touchHeld[k])s[k]=1;for(const k in kq){if(!held[k])s[k]=1;delete kq[k]}let gps=[];try{gps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}
   for(const g of gps){if(!g||!g.buttons)continue;const b=i=>g.buttons[i]&&g.buttons[i].pressed,ax=g.axes||[];
     if(b(12)||ax[1]<-.5)s.up=1;if(b(13)||ax[1]>.5)s.down=1;if(b(14)||ax[0]<-.5)s.left=1;if(b(15)||ax[0]>.5)s.right=1;
@@ -109,8 +123,11 @@ const ui=[];const push=w=>(ui.push(w),w);const uiPop=w=>{const i=ui.indexOf(w);i
 let bot=null;
 function menu(o){return new Promise(res=>{
   if(HEADLESS){return res(bot?bot(o):null)}
-  let i=clamp(o.i||0,0,Math.max(0,o.items.length-1)),top=0;const rows=o.rows||10;
-  const geo=()=>{const wd=o.w||380,rh=30,hh=o.title?36:8,n=Math.min(rows,o.items.length),ph=hh+Math.max(1,n)*rh+10;return{wd,rh,hh,n,ph,x:o.x==null?60:o.x,y:o.by!=null?o.by-ph:(o.y==null?70:o.y)}};
+  let i=clamp(o.i||0,0,Math.max(0,o.items.length-1)),top=0,rows=o.rows||10;const rows0=rows;
+  const geo=()=>{const big=BIG,wd=o.w||380,rh=big?40:30,hh=o.title?(big?42:36):8,y0=o.y==null?70:o.y;
+    if(big){const lim=o.by!=null?o.by-100:(!o.dp&&o.items.some(q=>q.d)?H-120:H-6)-y0;rows=Math.max(3,Math.min(rows0,Math.floor((lim-hh-10)/rh)));if(i<top)top=i;if(i>=top+rows)top=i-rows+1;top=clamp(top,0,Math.max(0,o.items.length-rows))}else rows=rows0;
+    const n=Math.min(rows,o.items.length),ph=hh+Math.max(1,n)*rh+10;return{big,wd,rh,hh,n,ph,x:o.x==null?60:o.x,y:o.by!=null?o.by-ph:y0}};
+  const mw=(t,sz,b)=>{cx.font=(b?'bold ':'')+sz+'px '+FONT;return cx.measureText(t).width},fit=(t,sz,mn,maxw,b)=>{while(sz>mn&&mw(t,sz,b)>maxw)sz--;return sz};
   const w={o,update(){const n=o.items.length;if(!n){if(hit('b')||hit('a')){uiPop(w);res(null)}return}
       if(hit('up')){i=(i+n-1)%n;sfx('cur')}if(hit('down')){i=(i+1)%n;sfx('cur')}
       if(hit('left')&&n>rows){i=Math.max(0,i-rows);sfx('cur')}if(hit('right')&&n>rows){i=Math.min(n-1,i+rows);sfx('cur')}
@@ -121,13 +138,15 @@ function menu(o){return new Promise(res=>{
       else if(hit('menu')&&o.menuCancel){sfx('no');uiPop(w);res(null)}},
     tap(px,py){const q=geo(),n=o.items.length;if(!n){uiPop(w);res(null);return}if(px<q.x||px>q.x+q.wd||py<q.y||py>q.y+q.ph)return;const k=Math.floor((py-q.y-q.hh)/q.rh);if(k<0||k>=q.n)return;const j=top+k;if(j!==i){i=j;sfx('cur');return}const it=o.items[i];if(it.dis)sfx('err');else{sfx('ok');uiPop(w);it._i=i;res(it)}},
     scroll(d){const n=o.items.length;if(n<=rows)return;top=clamp(top+d,0,n-rows);i=clamp(i,top,top+rows-1)},
-    draw(){const{wd,rh,hh,n,ph,x,y}=geo();
-      panel(x,y,wd,ph);if(o.title)txt(o.title,x+16,y+10,{s:17,c:'#e8c66a',b:1});
-      if(!o.items.length)txt('(nothing)',x+32,y+hh+5,{s:17,c:'#877f72'});
-      for(let k=0;k<n;k++){const it=o.items[top+k],yy=y+hh+k*rh;if(top+k===i){cx.fillStyle='rgba(232,198,106,.16)';cx.fillRect(x+6,yy,wd-12,rh-2);txt('▸',x+12,yy+3,{s:19,c:'#ffd97a'})}
-        txt(it.l,x+32,yy+5,{s:17,c:it.dis?'#877f72':(it.c||'#f3ead7')});if(it.r!=null)txt(''+it.r,x+wd-16,yy+6,{s:15,a:'right',c:it.dis?'#877f72':'#cfc4a8'})}
-      if(o.items.length>n){if(top>0)txt('▲',x+wd-20,y+8,{s:11});if(top+n<o.items.length)txt('▼',x+wd-20,y+ph-16,{s:11})}
-      const it=o.items[i];if(it&&it.d){const dp=o.dp||[40,H-84,W-80,2];panel(dp[0],dp[1],dp[2],dp[3]*24+18);wrap(it.d,dp[2]-36,16).slice(0,dp[3]).forEach((s,k)=>txt(s,dp[0]+18,dp[1]+10+k*24,{s:16}))}
+    draw(){const{big,wd,rh,hh,n,ph,x,y}=geo(),fs=big?22:17,rs=big?19:15;
+      panel(x,y,wd,ph);if(o.title)txt(o.title,x+16,y+10,{s:big?fit(o.title,20,14,wd-40,1):17,c:'#e8c66a',b:1});
+      if(!o.items.length)txt('(nothing)',x+32,y+hh+5,{s:fs,c:'#877f72'});
+      for(let k=0;k<n;k++){const it=o.items[top+k],yy=y+hh+k*rh;if(top+k===i){cx.fillStyle='rgba(232,198,106,.16)';cx.fillRect(x+6,yy,wd-12,rh-2);txt('▸',x+12,yy+(big?7:3),{s:big?22:19,c:'#ffd97a'})}
+        let ls=fs,r2=rs;if(big){const av=wd-32-16,rt=it.r!=null?''+it.r:'';if(rt){r2=fit(rt,rs,13,Math.max(60,av-14-Math.min(mw(it.l,fs),av*.62)));ls=fit(it.l,fs,14,av-14-mw(rt,r2))}else ls=fit(it.l,fs,14,av)}
+        txt(it.l,x+32,yy+(big?8+(fs-ls)/2:5),{s:ls,c:it.dis?'#877f72':(it.c||'#f3ead7')});if(it.r!=null)txt(''+it.r,x+wd-16,yy+(big?10+(rs-r2)/2:6),{s:r2,a:'right',c:it.dis?'#877f72':'#cfc4a8'})}
+      if(o.items.length>n){if(top>0)txt('▲',x+wd-20,y+8,{s:big?14:11});if(top+n<o.items.length)txt('▼',x+wd-20,y+ph-(big?19:16),{s:big?14:11})}
+      const it=o.items[i];if(it&&it.d){if(big){const dp=o.dp||[40,H-112,W-80,3];panel(dp[0],dp[1],dp[2],dp[3]*27+20);wrap(it.d,dp[2]-36,19).slice(0,dp[3]).forEach((t,k)=>txt(t,dp[0]+18,dp[1]+10+k*27,{s:19}))}
+        else{const dp=o.dp||[40,H-84,W-80,2];panel(dp[0],dp[1],dp[2],dp[3]*24+18);wrap(it.d,dp[2]-36,16).slice(0,dp[3]).forEach((s,k)=>txt(s,dp[0]+18,dp[1]+10+k*24,{s:16}))}}
       if(o.draw)o.draw(it)}};
   push(w)})}
 let SPK={};
@@ -1182,7 +1201,7 @@ function fieldPrompt(){
 }
 function drawFieldOverlay(){
   const q=questFocus(),qx=W-318,qy=8;panel(qx,qy,306,78,.82);txt('CURRENT THREAD',qx+13,qy+9,{s:10,c:'#b9a16b',b:1});txt(q.head,qx+13,qy+24,{s:14,c:'#ffe8a5',b:1});wrap(q.body,278,12).slice(0,2).forEach((line,i)=>txt(line,qx+13,qy+45+i*14,{s:12,c:'#d7cfbc'}));
-  let hint=fieldPrompt();if(touchSeen&&!padSeen)hint=hint.replace('ENTER · ','A · ').replace(/^WASD.*/,'D-PAD · Move    RUN · Hold to run    MENU · Menu');const hy=49,pw=Math.min(500,W-20);panel(10,hy,pw,44,.78);txt('FIELD',22,hy+14,{s:10,c:'#b9a16b',b:1});wrap(hint,pw-68,12).slice(0,2).forEach((line,i)=>txt(line,64,hy+7+i*14,{s:12,c:'#f0e6d2'}));
+  let hint=fieldPrompt();if(touchSeen&&!padSeen)hint=hint.replace('ENTER · ','A · ').replace(/^WASD.*/,'TOUCH & DRAG · Move    DRAG FURTHER · Run    MENU · Menu');const hy=49,pw=Math.min(500,W-20);panel(10,hy,pw,44,.78);txt('FIELD',22,hy+14,{s:10,c:'#b9a16b',b:1});wrap(hint,pw-68,12).slice(0,2).forEach((line,i)=>txt(line,64,hy+7+i*14,{s:12,c:'#f0e6d2'}));
 }
 function postFX(dof){if(FILT&&fxLv>=2){const bw=cv.width,bh=cv.height;cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalCompositeOperation='screen';cx.globalAlpha=.13;cx.filter='blur('+(7*SC).toFixed(1)+'px) saturate(1.4)';cx.drawImage(cv,0,0);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
     if(dof)for(const q of[[0,.08,2.2],[.08,.15,1],[.9,.95,1],[.95,1,2.4]]){cx.filter='blur('+(q[2]*SC).toFixed(1)+'px)';cx.drawImage(cv,0,q[0]*bh,bw,(q[1]-q[0])*bh,0,q[0]*bh,bw,(q[1]-q[0])*bh)}cx.filter='none';cx.restore()}
@@ -1430,7 +1449,7 @@ async function options(){let i=0;for(;;){const pc=v=>Math.round(v*100)+'%';const
     if(i===0){vol.m=vol.m>=1?0:Math.round((vol.m+.2)*10)/10;setVol();G.opt.vm=vol.m}else if(i===1){vol.s=vol.s>=1?0:Math.round((vol.s+.2)*10)/10;setVol();G.opt.vs=vol.s;sfx('ok')}else if(i===2)G.opt.fast=!G.opt.fast;else if(i===3)await ioOpen('export');else if(i===4)await say(HELP);else if(i===5){fxLv=(fxLv+2)%3;fxLock=true;G.opt.fx=fxLv}else toggleFS()}}
 const HELP=[
  'TRAVEL — Arrows or WASD move. Hold Shift to run. Enter, Space or Z interacts with the person or object in front of you. Esc, C or Tab opens the menu. F toggles fullscreen. V opens the world map; J opens the journal; H opens this guide. F5 makes a quick save.',
- 'TOUCH & GAMEPAD — On touchscreens, use the on-screen pad and A / Back / Menu buttons. On a gamepad, the stick or d-pad moves; A confirms; B cancels; Y or Start opens the menu; hold X to run; LB / RB change battle boost.',
+ 'TOUCH & GAMEPAD — On touchscreens, touch anywhere on the field and drag to walk; drag further to run. A quick tap interacts. In menus, tap an option to choose it and tap it again to confirm; swipe to scroll. On a gamepad, the stick or d-pad moves; A confirms; B cancels; Y or Start opens the menu; hold X to run; LB / RB change battle boost.',
  'BATTLES — Every foe has weapon or elemental weaknesses. Discover a weakness to remove one shield point. Break all shields to stun the foe and make it take double damage for a short window. The weakness list becomes clearer as you discover it; Analyze and certain talents reveal more.',
  'BOOST — BP builds as a character takes turns. Q / E or the LB / RB buttons set how much BP to spend. Each point strengthens a skill; a boosted basic attack adds another strike. Breaking an enemy is a good time to spend BP.',
  'GROWTH — Earn EXP to level up and JP to learn job skills. Four learned skills unlock a support skill; more skills unlock more passives. Shrines reveal second jobs. Equip up to four support skills and use the tavern to change your party.',
@@ -1453,10 +1472,11 @@ function drawTitle(t){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,
   for(let i=0;i<8;i++){const x=UX+130+i*100,y=410-Math.sin(x*.013)*30+Math.sin(t*2+i)*3,c=['#ff8a5a','#b89aff','#7fe0a8','#ffd24a','#8fd0ff','#9be86a','#d0a8ff','#fff3c0'][i];const r=cx.createRadialGradient(x,y,0,x,y,46);r.addColorStop(0,c);r.addColorStop(.15,c+'aa');r.addColorStop(1,'rgba(0,0,0,0)');cx.globalAlpha=.6+.2*Math.sin(t*3+i*1.7);cx.fillStyle=r;cx.fillRect(x-46,y-46,92,92);cx.globalAlpha=1;cx.fillStyle='#fff';cx.fillRect(x-1.5,y-3,3,6)}
   if(ui.length&&ui[ui.length-1].o&&ui[ui.length-1].o.title){cx.fillStyle='rgba(5,4,12,.6)';cx.fillRect(0,0,W,H);return}
   txt('EIGHTFOLD',W/2,96,{s:78,a:'center',c:'#f6e7b8',b:1});txt('L A N T E R N S',W/2,184,{s:34,a:'center',c:'#e8c66a',i:1});txt('eight travellers  ·  eight roads  ·  one star that will not go out',W/2,240,{s:16,a:'center',c:'#b8ad94',i:1});
-  txt(padSeen?'A: confirm   B: cancel   Y / Start: menu':touchSeen?'Tap an option to choose it, tap it again to confirm   ·   or use the D-pad and A':'Enter: confirm   Esc: cancel   C: menu   F: fullscreen   (gamepad supported)',W/2,H-30,{s:13,a:'center',c:'#8a8272'})}
+  txt(padSeen?'A: confirm   B: cancel   Y / Start: menu':touchSeen?'Tap an option to choose it, then tap it again (or SELECT) to confirm':'Enter: confirm   Esc: cancel   C: menu   F: fullscreen   (gamepad supported)',W/2,H-30,{s:13,a:'center',c:'#8a8272'})}
 let lastT=0,lastPeriodicSave=0;
 function frame(t){const dt=Math.min(.05,(t-lastT)/1000)||0;lastT=t;pollInput(dt);tickTimers(dt);if(G&&scene==='field')G.time+=dt;if(G&&scene==='field'&&!B&&!busy&&t-lastPeriodicSave>90000){saveGame('auto');lastPeriodicSave=t;}
   {const stc=scene==='title'||!G?'st-title':B?'st-battle':'st-field';if(stc!==tcState||!!ui.length!==tcUi){tcState=stc;tcUi=!!ui.length;tcPlace()}}
+  if(joyCancel&&(ui.length||B||scene!=='field'))joyCancel();
   if(ui.length)ui[ui.length-1].update(dt);else if(scene==='field'&&!B&&G)fieldUpdate(dt);
   _uiN=0;W=WR;cx.setTransform(SC,0,0,SC,0,0);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
   try{if(scene==='title'||!G)drawTitle(t/1000);else if(B)drawBattle(dt);else drawField(dt);uiBegin();for(const w of ui)w.draw();uiEnd()}catch(e){console.error(e);_uiN=0;W=WR}
